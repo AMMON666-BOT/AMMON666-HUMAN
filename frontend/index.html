@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockchain Voting System - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/web3@4.0.0/dist/web3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>🗳️ Blockchain Voting System</h1>
+                <div class="header-actions">
+                    <button id="connectWalletBtn" class="btn btn-primary">Connect Wallet</button>
+                    <span id="walletStatus" class="wallet-status">Disconnected</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="navigation">
+            <ul>
+                <li><a href="#dashboard" class="nav-link active" data-tab="dashboard">Dashboard</a></li>
+                <li><a href="#create-poll" class="nav-link" data-tab="create-poll">Create Poll</a></li>
+                <li><a href="#active-polls" class="nav-link" data-tab="active-polls">Active Polls</a></li>
+                <li><a href="#analytics" class="nav-link" data-tab="analytics">Analytics</a></li>
+                <li><a href="#security" class="nav-link" data-tab="security">Security</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Tab -->
+            <section id="dashboard" class="tab-content active">
+                <h2>Dashboard</h2>
+                <div class="dashboard-grid">
+                    <div class="card stats-card">
+                        <h3>Total Polls</h3>
+                        <p id="totalPolls" class="stat-number">0</p>
+                    </div>
+                    <div class="card stats-card">
+                        <h3>Active Polls</h3>
+                        <p id="activePolls" class="stat-number">0</p>
+                    </div>
+                    <div class="card stats-card">
+                        <h3>Total Votes Cast</h3>
+                        <p id="totalVotes" class="stat-number">0</p>
+                    </div>
+                    <div class="card stats-card">
+                        <h3>Registered Voters</h3>
+                        <p id="totalVoters" class="stat-number">0</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-section">
+                    <h3>Your Voting History</h3>
+                    <table class="voting-history-table">
+                        <thead>
+                            <tr>
+                                <th>Poll Title</th>
+                                <th>Your Vote</th>
+                                <th>Vote Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="votingHistoryBody">
+                            <tr>
+                                <td colspan="4" class="empty-state">No voting history. Participate in polls to see history here.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Create Poll Tab -->
+            <section id="create-poll" class="tab-content">
+                <h2>Create New Poll</h2>
+                <form id="createPollForm" class="form">
+                    <div class="form-group">
+                        <label for="pollTitle">Poll Title *</label>
+                        <input type="text" id="pollTitle" required placeholder="Enter poll title" maxlength="200">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pollDescription">Description *</label>
+                        <textarea id="pollDescription" required placeholder="Describe the poll" rows="4" maxlength="1000"></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="startTime">Start Time *</label>
+                            <input type="datetime-local" id="startTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="endTime">End Time *</label>
+                            <input type="datetime-local" id="endTime" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Poll Options *</label>
+                        <div id="optionsContainer">
+                            <div class="option-input-group">
+                                <input type="text" class="poll-option" placeholder="Option 1" maxlength="100">
+                                <button type="button" class="btn-remove" onclick="removeOption(this)">Remove</button>
+                            </div>
+                            <div class="option-input-group">
+                                <input type="text" class="poll-option" placeholder="Option 2" maxlength="100">
+                                <button type="button" class="btn-remove" onclick="removeOption(this)">Remove</button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-secondary" onclick="addOption()">+ Add Option</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="requiresNFT">
+                            <span>Require NFT to Vote</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="isPublic" checked>
+                            <span>Make Poll Public</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-large">Create Poll</button>
+                </form>
+            </section>
+
+            <!-- Active Polls Tab -->
+            <section id="active-polls" class="tab-content">
+                <h2>Active Polls</h2>
+                <div class="filters">
+                    <input type="text" id="pollSearch" placeholder="Search polls..." class="search-input">
+                    <select id="sortBy" class="select-input">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="ending-soon">Ending Soon</option>
+                    </select>
+                </div>
+
+                <div id="pollsContainer" class="polls-grid">
+                    <!-- Polls will be dynamically loaded here -->
+                </div>
+            </section>
+
+            <!-- Analytics Tab -->
+            <section id="analytics" class="tab-content">
+                <h2>Analytics & Predictions</h2>
+                <div class="analytics-grid">
+                    <div class="card">
+                        <h3>Vote Distribution</h3>
+                        <canvas id="voteDistributionChart"></canvas>
+                    </div>
+                    <div class="card">
+                        <h3>Voting Trends</h3>
+                        <canvas id="votingTrendsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="analytics-section">
+                    <h3>AI Sentiment Analysis</h3>
+                    <div class="sentiment-container">
+                        <div class="sentiment-card">
+                            <h4>Sentiment Score</h4>
+                            <div id="sentimentScore" class="sentiment-display">N/A</div>
+                            <p id="sentimentText"></p>
+                        </div>
+                        <div class="sentiment-card">
+                            <h4>Voter Behavior</h4>
+                            <ul id="behaviorList" class="behavior-list"></ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Security Tab -->
+            <section id="security" class="tab-content">
+                <h2>Security & Verification</h2>
+                <div class="security-grid">
+                    <div class="card security-card">
+                        <h3>🔐 Two-Factor Authentication</h3>
+                        <p>Secure your account with 2FA</p>
+                        <button class="btn btn-primary" onclick="enable2FA()">Enable 2FA</button>
+                    </div>
+                    <div class="card security-card">
+                        <h3>📍 Location Verification</h3>
+                        <p>Verify your voting location</p>
+                        <button class="btn btn-primary" onclick="verifyLocation()">Verify Location</button>
+                    </div>
+                    <div class="card security-card">
+                        <h3>🔑 Biometric Authentication</h3>
+                        <p>Use biometric data for voting</p>
+                        <button class="btn btn-primary" onclick="enableBiometric()">Enable Biometric</button>
+                    </div>
+                    <div class="card security-card">
+                        <h3>📋 Audit Log</h3>
+                        <p>View all your voting activity</p>
+                        <button class="btn btn-primary" onclick="viewAuditLog()">View Log</button>
+                    </div>
+                </div>
+
+                <div class="security-section">
+                    <h3>Anomaly Detection Alerts</h3>
+                    <div id="anomalyAlerts" class="alerts-container">
+                        <p class="no-alerts">No security alerts detected ✓</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Modal for Voting -->
+        <div id="voteModal" class="modal hidden">
+            <div class="modal-content">
+                <span class="close" onclick="closeVoteModal()">&times;</span>
+                <h2 id="modalPollTitle"></h2>
+                <p id="modalPollDescription"></p>
+                <form id="voteForm">
+                    <div id="optionsRadio" class="options-radio"></div>
+                    <button type="submit" class="btn btn-primary">Cast Vote</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal for 2FA Setup -->
+        <div id="twoFAModal" class="modal hidden">
+            <div class="modal-content">
+                <span class="close" onclick="closeTwoFAModal()">&times;</span>
+                <h2>Set Up Two-Factor Authentication</h2>
+                <div class="twofa-setup">
+                    <p>Scan this QR code with your authenticator app:</p>
+                    <div id="qrCode" class="qr-code-container"></div>
+                    <p>Or enter this code manually:</p>
+                    <code id="manualCode" class="manual-code"></code>
+                    <input type="text" id="twoFAToken" placeholder="Enter 6-digit code" maxlength="6">
+                    <button class="btn btn-primary" onclick="verify2FA()">Verify</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2024 Blockchain Voting System. All rights reserved.</p>
+        <p>Built with security, transparency, and accessibility in mind.</p>
+    </footer>
+
+    <script src="web3-integration.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
